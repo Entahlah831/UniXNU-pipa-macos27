@@ -53,10 +53,10 @@ int main(void) {
     CHECK(!p.error && p.reuse && p.slot == 7);
     // XNU's memory on pipa ends at 0x980000000 + 0x80000000: inside the 36-bit width; beyond it is refused.
     CHECK(smmu_plan_bypass(&io, TB_QUP_SMMU_SID, 1ULL << 36, 0x1000).error);
-    // Panel-maker detection via GPIO 30 NORTH (0019/0020): LOW = CSOT 0x36, HIGH = Tianma 0x42.
+    // Panel-maker detection via GPIO 30 NORTH (verified via fdt.dtb): LOW = Tianma 0x36, HIGH = CSOT 0x42.
     CHECK(TB_GPIO_PANEL_ID == 30u);
-    CHECK(tb_panel_maker_from_gpio30(0u) == TB_PANEL_MAKER_CSOT);
-    CHECK(tb_panel_maker_from_gpio30(1u) == TB_PANEL_MAKER_TIANMA);
+    CHECK(tb_panel_maker_from_gpio30(0u) == TB_PANEL_MAKER_TIANMA);
+    CHECK(tb_panel_maker_from_gpio30(1u) == TB_PANEL_MAKER_CSOT);
     // Runtime FW selection falls back cleanly to Tianma when CSOT blob is absent.
     {
         static const uint8_t tm_fw[4] = {1, 2, 3, 4};
@@ -130,9 +130,9 @@ int main(void) {
         uint32_t sz = 0;
         int is_csot = 0;
         CHECK(touch_select_panel_firmware(0u, tm_fw, sizeof tm_fw, csot_fw, sizeof csot_fw, &maker, &sel, &sz, &is_csot) == 0);
-        CHECK(maker == TB_PANEL_MAKER_CSOT && sel == csot_fw && is_csot == 1);
-        CHECK(touch_select_panel_firmware(1u, tm_fw, sizeof tm_fw, csot_fw, sizeof csot_fw, &maker, &sel, &sz, &is_csot) == 0);
         CHECK(maker == TB_PANEL_MAKER_TIANMA && sel == tm_fw && is_csot == 0);
+        CHECK(touch_select_panel_firmware(1u, tm_fw, sizeof tm_fw, csot_fw, sizeof csot_fw, &maker, &sel, &sz, &is_csot) == 0);
+        CHECK(maker == TB_PANEL_MAKER_CSOT && sel == csot_fw && is_csot == 1);
     }
     // CSOT right-half Slave-IC Y-inversion fix + landscape/portrait rotation transform.
     {

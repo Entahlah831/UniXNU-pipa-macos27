@@ -197,7 +197,7 @@ static void test_sensors_and_frame_ring(void) {
     // Stage 4 frame ring enqueue/dequeue/wraparound/overflow tests
     struct cam_frame_ring ring;
     cam_frame_ring_init(&ring);
-    struct cam_frame_desc out;
+    struct cam_frame_desc out = {0};
     assert(cam_frame_ring_dequeue(&ring, &out) == -1);
 
     // Invalid descriptor rejected

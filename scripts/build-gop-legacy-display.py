@@ -494,14 +494,17 @@ extern "C" OSObject *native_legacy_default_surface_create(OSObject *root,uint32_
         _gmu_p=next((p for p in (
             Path(os.environ['PIPA_GMU_FIRMWARE']) if os.environ.get('PIPA_GMU_FIRMWARE') else None,
             ROOT/'.cache/firmware/gpu/a650_gmu.bin',
+            device_dir/'.cache/firmware/gpu/a650_gmu.bin',
         ) if p and p.is_file()),None)
         _sqe_p=next((p for p in (
             Path(os.environ['PIPA_SQE_FIRMWARE']) if os.environ.get('PIPA_SQE_FIRMWARE') else None,
             ROOT/'.cache/firmware/linux-firmware/a650_sqe.fw',
+            device_dir/'.cache/firmware/linux-firmware/a650_sqe.fw',
         ) if p and p.is_file()),None)
         _zap_p=next((p for p in (
             Path(os.environ['PIPA_ZAP_FIRMWARE']) if os.environ.get('PIPA_ZAP_FIRMWARE') else None,
             ROOT/'.cache/firmware/gpu/a650_zap.elf',
+            device_dir/'.cache/firmware/gpu/a650_zap.elf',
         ) if p and p.is_file()),None)
         _use_macos27_gpu=bool(_gmu_p and _sqe_p and _zap_p and (ROOT/'kits/pipa/GpuProbe.cpp').is_file())
         _use_macos27_accel=False
@@ -815,6 +818,7 @@ extern "C" OSObject *native_legacy_default_surface_create(OSObject *root,uint32_
         _touch_fw_p=next((p for p in (
             Path(os.environ['PIPA_TOUCH_FIRMWARE']) if os.environ.get('PIPA_TOUCH_FIRMWARE') else None,
             ROOT/'.cache/firmware/touch/novatek_nt36532_m82_fw_tm.bin',
+            device_dir/'.cache/firmware/touch/novatek_nt36532_m82_fw_tm.bin',
             Path('/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/firmware/touch/novatek_nt36532_m82_fw_tm.bin'),
         ) if p and p.is_file()),None)
         _geni_dir=next((p for p in (
@@ -1523,8 +1527,16 @@ static_assert(sizeof(IORS232SerialStreamSync) == 0x98, "26C5035r IORS232SerialSt
         '#define W __attribute__((weak))\n',
         '#define F\n',
     ]
-    _bt_rampatch_p=next((p for p in (ROOT/'.cache/firmware/bt/htbtfw20.tlv',Path('/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/firmware/bt/htbtfw20.tlv')) if p.is_file()),None)
-    _bt_nvm_p=next((p for p in (ROOT/'.cache/firmware/bt/htnv20.bin',Path('/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/firmware/bt/htnv20.bin')) if p.is_file()),None)
+    _bt_rampatch_p=next((p for p in (
+        ROOT/'.cache/firmware/bt/htbtfw20.tlv',
+        device_dir/'.cache/firmware/bt/htbtfw20.tlv',
+        Path('/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/firmware/bt/htbtfw20.tlv'),
+    ) if p.is_file()),None)
+    _bt_nvm_p=next((p for p in (
+        ROOT/'.cache/firmware/bt/htnv20.bin',
+        device_dir/'.cache/firmware/bt/htnv20.bin',
+        Path('/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/firmware/bt/htnv20.bin'),
+    ) if p.is_file()),None)
     if not _use_macos27_display:
         weak_lines.append(
             'W volatile uint32_t native_legacy_stage = 0;\n'
@@ -1624,7 +1636,11 @@ static_assert(sizeof(IORS232SerialStreamSync) == 0x98, "26C5035r IORS232SerialSt
             'W volatile uint32_t native_buttons_mask = 0;\n'
         )
     # The stock AW88261 tuning (vendor/firmware/aw882xx_acf.bin of the owner's ROM, never in git); without it PipaAudio.cpp uses a few defaults.
-    _acf=Path(os.environ.get('PIPA_AUDIO_ACF') or ROOT/'.cache/firmware/audio/aw882xx_acf.bin')
+    _acf=next((p for p in (
+        Path(os.environ['PIPA_AUDIO_ACF']) if os.environ.get('PIPA_AUDIO_ACF') else None,
+        ROOT/'.cache/firmware/audio/aw882xx_acf.bin',
+        device_dir/'.cache/firmware/audio/aw882xx_acf.bin',
+    ) if p and p.is_file()), ROOT/'.cache/firmware/audio/aw882xx_acf.bin')
     _acf_blob=_acf.read_bytes() if _acf.is_file() else b''
     if _acf_blob and hashlib.sha256(_acf_blob).hexdigest()!='febde0109888bd6fc66823e731001761956f03832162dc0c407ba28131e7fac3':
         raise SystemExit(f'{_acf} is not the stock pipa amplifier tuning')

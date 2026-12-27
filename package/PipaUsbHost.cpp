@@ -45,6 +45,12 @@ extern "C" {
 #include "SmmuBypass.h"
 }
 
+// Default Xiaomi Pad 6 (8 GB, 23043RP34G) DRAM span: 0x80000000..0x27fffffff.
+// Override with -DPIPA_DRAM_SPAN=0x980000000ULL on 16 GB memory-modded units.
+#ifndef PIPA_DRAM_SPAN
+#define PIPA_DRAM_SPAN 0x200000000ULL
+#endif
+
 #ifdef PIPA_USB_HAVE_APPLE_XHCI_ABI
 #include "OriginalUsbXhciABI.h"
 #endif
@@ -352,8 +358,8 @@ int configureUsbSmmuBypass() {
 
     struct smmu_io sio = { reinterpret_cast<void *>(gCtx.smmu.va), smmuRd, smmuWr };
     // Map SM8250 USB3 primary stream 0x0000 (sm8250.dtsi iommus = <&apps_smmu 0x0 0x0>) to shared bypass bank,
-    // covering physical DRAM up to 0xA00000000 (40 GiB > pipa's 16 GiB top bank at 0x9FFFFFFFF).
-    struct smmu_plan plan = smmu_plan_bypass(&sio, USBH_SMMU_SID, 0x80000000ULL, 0x980000000ULL);
+    // covering physical DRAM starting at 0x80000000 for PIPA_DRAM_SPAN (default 8 GB: 0x200000000).
+    struct smmu_plan plan = smmu_plan_bypass(&sio, USBH_SMMU_SID, 0x80000000ULL, PIPA_DRAM_SPAN);
     if (plan.error) {
         // UEFI (XhciDxe.efi) may leave an exact unmasked SMR for SID 0x0000 pointing to a firmware context bank
         // (e.g. slot 5: 0x0000+0 -> type 0 bank 5). Inspect the existing mapping: reuse it if it is already a
@@ -403,7 +409,7 @@ int configureUsbSmmuBypass() {
                 smmuWr(sio.ctx, 0x800u + 4u * plan.slot, 0u);
                 uint32_t cleared = smmuRd(sio.ctx, 0x800u + 4u * plan.slot);
                 if ((cleared & 0x80000000u) == 0u) {
-                    plan = smmu_plan_bypass(&sio, USBH_SMMU_SID, 0x80000000ULL, 0x980000000ULL);
+                    plan = smmu_plan_bypass(&sio, USBH_SMMU_SID, 0x80000000ULL, PIPA_DRAM_SPAN);
                     if (!plan.error) {
                         const char *err = smmu_configure_bypass(&sio, &plan, USBH_SMMU_SID);
                         if (err) {
@@ -962,10 +968,10 @@ static uint32_t pipaUsbResumePort3IfU3(volatile uint32_t *portscReg, uint32_t sl
     return after;
 }
 
-// pipa DRAM window (README verified params): base 0x80000000, span 0x980000000.
+// pipa DRAM window (8 GB default): base 0x80000000, span PIPA_DRAM_SPAN.
 static bool pipaUsbPhysInDram(uint64_t pa, uint64_t len) {
     const uint64_t kLo = 0x80000000ULL;
-    const uint64_t kHi = kLo + 0x980000000ULL;
+    const uint64_t kHi = kLo + PIPA_DRAM_SPAN;
     return pa >= kLo && pa < kHi && len <= (kHi - pa);
 }
 

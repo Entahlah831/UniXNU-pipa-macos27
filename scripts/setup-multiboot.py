@@ -155,10 +155,14 @@ def _align_down(lba: int, align: int = SECTORS_PER_MIB) -> int:
 
 def _guard_output_path(path: Path) -> Path:
     resolved = path.resolve()
-    s = str(resolved)
-    for prefix in FORBIDDEN_WRITE_PREFIXES:
-        if s == prefix or s.startswith(prefix + "/"):
-            raise PermissionError(f"Refusing to write inside protected path: {resolved}")
+    candidates = {path.as_posix(), resolved.as_posix()}
+    for item in list(candidates):
+        if len(item) >= 3 and item[1] == ":" and item[2] == "/":
+            candidates.add(item[2:])
+    for s in candidates:
+        for prefix in FORBIDDEN_WRITE_PREFIXES:
+            if s == prefix or s.startswith(prefix + "/"):
+                raise PermissionError(f"Refusing to write inside protected path: {resolved}")
     return resolved
 
 

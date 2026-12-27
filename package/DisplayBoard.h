@@ -333,8 +333,8 @@ extern "C" {
 #define DISP_PANEL_HALF_WIDTH           900u   // per DSI link (0x384)
 #define DISP_PANEL_WIDTH_MM             148u
 #define DISP_PANEL_HEIGHT_MM            237u
-#define DISP_PANEL_MAKER_CSOT_36        0x36u  // dtbo_16.dts L10779: mi,panel-id 0x4d383241 0x360200
-#define DISP_PANEL_MAKER_TIANMA_42      0x42u  // dtbo_16.dts L10893: m82_42_02_0b
+#define DISP_PANEL_MAKER_TIANMA_36      0x36u  // fdt.dtb novatek,display-maker 0x36 -> _tm; m82_36_02_0a
+#define DISP_PANEL_MAKER_CSOT_42        0x42u  // fdt.dtb novatek,display-maker 0x42 -> _csot; m82_42_02_0b
 
 #define DISP_DSC_VERSION_MAJOR          1u
 #define DISP_DSC_VERSION_MINOR          1u
@@ -768,12 +768,12 @@ static inline uint8_t pipa_disp_sample_gpios(const pipa_disp_ops_t *ops) {
 }
 
 // Read panel vendor strapping pin (GPIO 30 NORTH, dtbo_16.dts ktz8866,panelid-gpio):
-// LOW -> CSOT (0x36), HIGH -> Tianma (0x42). 100% SError-safe (TLMM only, zero DSI traffic).
+// LOW -> Tianma (0x36), HIGH -> CSOT (0x42). 100% SError-safe (TLMM only, zero DSI traffic).
 static inline uint8_t pipa_disp_read_panel_id_gpio(const pipa_disp_ops_t *ops) {
-    if (!ops || !ops->rd32) return DISP_PANEL_MAKER_CSOT_36;
+    if (!ops || !ops->rd32) return DISP_PANEL_MAKER_TIANMA_36;
     uint32_t v = ops->rd32(ops->ctx, DISP_BLK_TLMM,
                            pipa_disp_tlmm_off(DISP_GPIO_PANEL_ID) + DISP_TLMM_GPIO_IN_OUT);
-    return (v & DISP_TLMM_IN_BIT) ? DISP_PANEL_MAKER_TIANMA_42 : DISP_PANEL_MAKER_CSOT_36;
+    return (v & DISP_TLMM_IN_BIT) ? DISP_PANEL_MAKER_CSOT_42 : DISP_PANEL_MAKER_TIANMA_36;
 }
 
 // Infer active refresh rate from live DPU INTF timing registers during continuous-splash handoff.

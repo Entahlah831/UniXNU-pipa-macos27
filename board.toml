@@ -59,13 +59,14 @@ include = [
   "AirNir",
 ]
 
-# Android's userdata (sda34 on UFS LUN 0, 106.59 GiB), read from the tablet's GPT.
+# Android's userdata (sda34 on UFS LUN 0, 157.65 GiB), read from this unit's GPT (23043RP34G 256 GB).
+# Note: sda35 (sdcard_ext, 0x29fc800..0x3b036ff, 68.11 GiB) also exists on this tablet.
 # The selected OS profile supplies [userdata] windows:
 #   - ipados-17.7.11-21H461: OS, SystemOS
 #   - macos-27.3-26C5035r:   OS, SystemOS, App
 [userdata]
 first_lba = 0x293000
-last_lba = 0x1d387fa
+last_lba = 0x29fc7ff
 lba_bytes = 4096
 
 [kernel]
@@ -143,8 +144,8 @@ volume = "PIPAESP"
 size_mib = 192
 loader = "firmware"
 title = "Xiaomi Pad 6 (pipa): iPadOS 17.7.11"
-# DRAM banks: 0x80000000+0x37700000, 0xc0000000+0x1c0000000, 0x800000000+0x200000000.
-dram_size = "0x980000000"
+# Verified 8 GB DRAM (23043RP34G): 0x80000000..0x27fffffff (free bank 0xffc20000..0x276bfffff = 5.86 GiB).
+dram_size = "0x200000000"
 skip_setup_tool = "scripts/seed-data-skip-setup.py"
 skip_setup_args = ["--no-auto-dim", "--plain-framebuffer"]
 panic_screen = true
@@ -376,7 +377,7 @@ kernel_args = [
   "dpu-ubwc=2",
   "ca-fb-8bit=1",
   "sw-pac-cs-relax=1",
-  "pipa-extra=1",
+  "pipa-extra=0",
 ]
 # 26C5035r QuartzCore 8-bit BGRA scanout fixup (dyld_shared_cache_arm64e.03); paired with
 # supportsExtendedXR10Formats=NO in NativeAdrenoMetalV2.mm to prevent 'b3a8'/XR10 fallback.

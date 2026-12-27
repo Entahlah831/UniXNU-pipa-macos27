@@ -2,7 +2,7 @@ name: UniXNU pipa CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, pipa-8gb-23043rp34g]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -80,17 +80,17 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/pipa-adt
           python3 scripts/make-pipa-adt.py --ipad-identity \
-            --dram-size 0x980000000 --owned-memory-size 0x170000000 \
+            --dram-size 0x200000000 --owned-memory-size 0x170000000 \
             --packed-data-ramdisk --unique-chip-id 0123456789abcdef --chip-id 207 \
             --output /tmp/pipa-adt/ipados17.adt
           python3 scripts/make-pipa-adt.py --ipad27-identity \
-            --dram-size 0x980000000 --owned-memory-size 0x170000000 \
+            --dram-size 0x200000000 --owned-memory-size 0x170000000 \
             --owned-memory-excluded-ranges 64 --loader-inputs --packed-data-ramdisk \
             --trust-cache --gpu-addon --root-policies \
             --unique-chip-id 0123456789abcdef --chip-id 8142 \
             --output /tmp/pipa-adt/ipados27.adt
           python3 scripts/make-pipa-adt.py --macos-identity \
-            --dram-size 0x980000000 --owned-memory-size 0x170000000 \
+            --dram-size 0x200000000 --owned-memory-size 0x170000000 \
             --owned-memory-excluded-ranges 64 --loader-inputs --packed-data-ramdisk \
             --trust-cache --gpu-addon --root-policies \
             --unique-chip-id 0123456789abcdef --chip-id 6050 \

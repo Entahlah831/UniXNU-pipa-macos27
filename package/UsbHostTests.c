@@ -201,7 +201,7 @@ static void test_smmu_stream0(void) {
     s->regs[0x1800 / 4u + 73u] = 1u;
 
     struct smmu_io io = { s, mock_smmu_rd, mock_smmu_wr };
-    struct smmu_plan plan = smmu_plan_bypass(&io, USBH_SMMU_SID, 0x80000000ULL, 0x980000000ULL);
+    struct smmu_plan plan = smmu_plan_bypass(&io, USBH_SMMU_SID, 0x80000000ULL, 0x200000000ULL);
     CHECK(plan.error == NULL);
     CHECK(plan.slot == 1u);
     CHECK(plan.bank == 73u);

@@ -201,7 +201,7 @@ static int mock_send_dcs(void *vctx, uint8_t dtype, const uint8_t *buf, size_t l
 
 static int mock_read_maker(void *vctx, uint8_t *maker_out) {
     (void)vctx;
-    *maker_out = DISP_PANEL_MAKER_CSOT_36;
+    *maker_out = DISP_PANEL_MAKER_TIANMA_36;
     return 0;
 }
 
@@ -332,7 +332,7 @@ static void test_serror_gate_and_stages(void) {
     CHECK(st.clocks_safe == 1u);
     CHECK(st.dpu_hw_ver == 0x60000000u);
     CHECK(st.dsi0_ver == 0x02040001u && st.dsi1_ver == 0x02040001u);
-    CHECK(st.panel_maker == DISP_PANEL_MAKER_CSOT_36);
+    CHECK(st.panel_maker == DISP_PANEL_MAKER_TIANMA_36);
     CHECK(st.active_hz == 144u && st.active_vfp == 26u && st.dsc_enabled == 1u);
     CHECK(m.pps_seen == 1u && m.last_b3 == 0x00u && m.last_b2 == 0x00u);
     CHECK(m.intf_en[0] == 1u && m.intf_en[1] == 1u);

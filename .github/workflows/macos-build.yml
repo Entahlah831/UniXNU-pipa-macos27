@@ -18,6 +18,11 @@ on:
         required: false
         default: "uefi-pipa-v1"
         type: string
+      uefi_release_repo:
+        description: "Optional GitHub repo hosting the UEFI release tag (defaults to current repo, falls back to DevEslam1/UniXNU-pipa-macos27)"
+        required: false
+        default: ""
+        type: string
       enable_swpac_tier1:
         description: "Run Tier 1 static ARM64e PAC/LRCPC/PSTATE rewriter on arm64e builds"
         required: false
@@ -202,12 +207,21 @@ jobs:
           UEFI_DIR="$PWD/unixnu-deps/uefi-pipa"
           ASSET_DIR="$RUNNER_TEMP/uefi-assets"
           mkdir -p "$ASSET_DIR" "$UEFI_DIR/Build/pipaPkg/DEBUG_CLANGPDB/FV" "$UEFI_DIR/Resources/DTBs"
-          gh release download "$UEFI_RELEASE_TAG" \
-            -R "${{ github.repository }}" \
+          PRIMARY_REPO="${{ inputs.uefi_release_repo || github.repository }}"
+          if ! gh release download "$UEFI_RELEASE_TAG" \
+            -R "$PRIMARY_REPO" \
             -p "SILICIUM_UEFI.fd" \
             -p "pipa.dtb" \
             -D "$ASSET_DIR" \
-            --clobber
+            --clobber; then
+            echo "::warning::Release $UEFI_RELEASE_TAG not found in $PRIMARY_REPO; falling back to DevEslam1/UniXNU-pipa-macos27"
+            gh release download "$UEFI_RELEASE_TAG" \
+              -R "DevEslam1/UniXNU-pipa-macos27" \
+              -p "SILICIUM_UEFI.fd" \
+              -p "pipa.dtb" \
+              -D "$ASSET_DIR" \
+              --clobber
+          fi
           cp "$ASSET_DIR/SILICIUM_UEFI.fd" "$UEFI_DIR/Build/pipaPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd"
           cp "$ASSET_DIR/pipa.dtb" "$UEFI_DIR/Resources/DTBs/pipa.dtb"
           shasum -a 256 "$ASSET_DIR/SILICIUM_UEFI.fd" "$ASSET_DIR/pipa.dtb"

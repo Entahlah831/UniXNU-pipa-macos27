@@ -693,7 +693,7 @@ static void touchThread(void *, wait_result_t) {
         const uint32_t csotSize = native_touch_firmware_csot_size;
         const uint8_t *fwData = nullptr;
         uint32_t fwSize = 0u;
-        const uint32_t panelIdIo = (s->panelMaker == TB_PANEL_MAKER_TIANMA) ? 1u : 0u;
+        const uint32_t panelIdIo = (s->panelMaker == TB_PANEL_MAKER_CSOT) ? 1u : 0u;
         if (touch_select_panel_firmware(panelIdIo, tmData, tmSize, csotData, csotSize,
                                         &s->panelMaker, &fwData, &fwSize, &s->fwIsCsot) != 0) {
             fail(8, -2);

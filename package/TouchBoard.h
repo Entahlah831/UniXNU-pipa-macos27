@@ -51,12 +51,14 @@
 #define TB_GPIO_STRIDE 0x1000
 #define TB_GPIO_SPI_FIRST 8                   // DTS qupv3_se4_spi_active: gpio8/9/10 (data and clock), ts_cs_active: gpio11; all NORTH
 #define TB_GPIO_SPI_CS 11
-#define TB_GPIO_PANEL_ID 30                   // Panel maker strap (NORTH): CSOT 0x36 LOW vs Tianma 0x42 HIGH (0019/0020)
+#define TB_GPIO_PANEL_ID 30                   // Panel maker strap (NORTH): Tianma 0x36 LOW vs CSOT 0x42 HIGH (verified via fdt.dtb)
 #define TB_GPIO_IRQ 39                        // DTS novatek,irq-gpio = <&tlmm 39 0x2001> (rising edge); SOUTH
-// Panel maker codes matching linux-pipa-patches 0019/0020 display_maker readback.
+// Panel maker codes verified against live pipa fdt.dtb (`novatek,display-maker`):
+//   0x36 -> novatek_nt36532_m82_fw_tm.bin (Tianma)
+//   0x42 -> novatek_nt36532_m82_fw_csot.bin (CSOT)
 #define TB_PANEL_MAKER_UNKNOWN 0x00u
-#define TB_PANEL_MAKER_CSOT    0x36u
-#define TB_PANEL_MAKER_TIANMA  0x42u
+#define TB_PANEL_MAKER_TIANMA  0x36u
+#define TB_PANEL_MAKER_CSOT    0x42u
 // SM8250 TLMM summary interrupt: SPI 208 (GIC INTID 240, level-high). pinctrl-sm8250.c intr_cfg bits:
 // enable 0, polarity 1, detection 3:2 (1 = rising edge), raw status 4, target 7:5 (3 = KPSS/APSS); intr_status bit 0.
 #define TB_TLMM_SUMMARY_SPI 208u
@@ -86,9 +88,9 @@ static inline uint32_t tb_tlmm_tile(unsigned gpio) {return gpio==TB_GPIO_IRQ?TB_
 static inline uint32_t tb_tlmm_ctl(unsigned gpio) {return tb_tlmm_tile(gpio)+(uint32_t)gpio*TB_GPIO_STRIDE;}
 static inline uint32_t tb_tlmm_io(unsigned gpio) {return tb_tlmm_ctl(gpio)+4;}
 
-// Decode panel maker from TLMM GPIO 30 IO register (bit 0: LOW = CSOT 0x36, HIGH = Tianma 0x42).
+// Decode panel maker from TLMM GPIO 30 IO register (bit 0: LOW = Tianma 0x36, HIGH = CSOT 0x42).
 static inline uint8_t tb_panel_maker_from_gpio30(uint32_t io_reg) {
-    return (io_reg & 1u) ? TB_PANEL_MAKER_TIANMA : TB_PANEL_MAKER_CSOT;
+    return (io_reg & 1u) ? TB_PANEL_MAKER_CSOT : TB_PANEL_MAKER_TIANMA;
 }
 
 // Select touch firmware blob by panel maker, keeping safe fallback to built-in Tianma blob when CSOT blob is absent.
@@ -345,7 +347,7 @@ static inline uint32_t tb_sanitize_rotation(uint32_t deg) {
 
 // Normalize a raw NT36532-cascade portrait touch coordinate (0..max_x, 0..max_y):
 //   1. Clamp to [0, max_x] x [0, max_y].
-//   2. When fix_csot_right_y != 0 (CSOT 0x36 panel running Tianma-fallback firmware), the
+//   2. When fix_csot_right_y != 0 (CSOT 0x42 panel running Tianma-fallback firmware), the
 //      right-half Slave IC (x >= max_x / 2) reports inverted Y relative to the left-half
 //      Master IC; un-invert it via y = max_y - y so both halves agree in portrait.
 //   3. Apply clockwise desktop rotation (rot_deg in {0, 90, 180, 270}) to match macOS
