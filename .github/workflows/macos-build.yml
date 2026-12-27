@@ -184,12 +184,13 @@ jobs:
           export DEVELOPER_DIR="$DEV_DIR"
 
           if [ "$(uname -m)" = "x86_64" ]; then
-            LLVM_DIR="$RUNNER_TEMP/llvm-prebuilt"
-            mkdir -p "$LLVM_DIR"
-            echo "Installing official prebuilt LLVM 19.1.7 (macOS-X64) into $LLVM_DIR..."
-            curl -fsSL "https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-macOS-X64.tar.xz" \
-              | tar -xJ -C "$LLVM_DIR" --strip-components=1
-            LLVM_BIN="$LLVM_DIR/bin"
+            echo "Installing prebuilt LLVM 22 (osx-64) from conda-forge via micromamba..."
+            curl -fsSL "https://micro.mamba.pm/api/micromamba/osx-64/latest" \
+              | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+            "$RUNNER_TEMP/bin/micromamba" create -y -p "$RUNNER_TEMP/llvm22" \
+              -c conda-forge --override-channels \
+              "llvm-tools=22" "clang=22" "lld=22"
+            LLVM_BIN="$RUNNER_TEMP/llvm22/bin"
             echo "$LLVM_BIN" >> "$GITHUB_PATH"
             echo "UNIXNU_LLVM_BIN=$LLVM_BIN" >> "$GITHUB_ENV"
             export PATH="$LLVM_BIN:$PATH"
@@ -206,6 +207,17 @@ jobs:
           if ! command -v lzfse >/dev/null 2>&1; then
             brew install lzfse || true
           fi
+
+          # Smoke-test Mach-O --remove-section + --globalize-symbol support up front (fail fast).
+          TMP_OBJ="$RUNNER_TEMP/objcopy_smoke"
+          mkdir -p "$TMP_OBJ"
+          printf 'int g_smoke = 0; struct Smoke { Smoke() { g_smoke = 1; } } smoke_inst;\n' > "$TMP_OBJ/smoke.cpp"
+          xcrun --sdk iphoneos clang++ -arch arm64e -c "$TMP_OBJ/smoke.cpp" -o "$TMP_OBJ/smoke.o"
+          "$LLVM_BIN/llvm-objcopy" --remove-section=__DATA,__mod_init_func \
+            --globalize-symbol=__GLOBAL__sub_I_smoke.cpp \
+            "$TMP_OBJ/smoke.o" "$TMP_OBJ/smoke.late.o"
+          rm -rf "$TMP_OBJ"
+          echo "PASS: llvm-objcopy Mach-O --globalize-symbol smoke test succeeded"
 
           sw_vers
           uname -m
