@@ -239,6 +239,9 @@ jobs:
           git clone --depth 1 --branch IONetworkingFamily-188 https://github.com/apple-oss-distributions/IONetworkingFamily.git unixnu-deps/IONetworkingFamily-188
 
           # Allow Xcode 16 (macos-15) Clang to accept newer Xcode 26 warning flags under -Werror.
+          # Also patch build-fileset-release-reference.py so the isolated RELEASE snapshot copy of
+          # osfmk/arm64/sleh.c compiles without debug-only set_saved_state_pc()/proc_pid() declarations
+          # and stubs weak_import pipa_* hooks during the reference link.
           python3 - <<'PY'
           import pathlib
           needle = "'-Wno-unnecessary-virtual-specifier'"
@@ -250,6 +253,31 @@ jobs:
                   p.write_text(text.replace(needle, repl), encoding="utf-8")
                   patched.append(str(p))
           print("Patched warning flags in:", patched or "(none)")
+
+          ref_path = pathlib.Path("unixnu-deps/UniXNU/scripts/build-fileset-release-reference.py")
+          ref_text = ref_path.read_text(encoding="utf-8")
+
+          sleh_old = (
+              "        if misplaced in text:\n"
+              "            sleh.write_text(text.replace(misplaced, '\\n#if __has_feature(ptrauth_calls)', 1))"
+          )
+          sleh_new = (
+              "        if misplaced in text:\n"
+              "            text = text.replace(misplaced, '\\n#if __has_feature(ptrauth_calls)', 1)\n"
+              "        text = text.replace('set_saved_state_pc(state, lr);', 'ss->pc = lr;')\n"
+              "        text = text.replace('proc_pid(p)', '0')\n"
+              "        sleh.write_text(text)"
+          )
+          assert sleh_old in ref_text, "Failed to locate sleh.c repair block in build-fileset-release-reference.py"
+          ref_text = ref_text.replace(sleh_old, sleh_new, 1)
+
+          stub_old = "cs_native4k_[a-z0-9_]+"
+          stub_new = "cs_native4k_[a-z0-9_]+|pipa_[a-z0-9_]+"
+          assert stub_old in ref_text, "Failed to locate stub_names regex in build-fileset-release-reference.py"
+          ref_text = ref_text.replace(stub_old, stub_new, 1)
+
+          ref_path.write_text(ref_text, encoding="utf-8")
+          print("Patched build-fileset-release-reference.py (RELEASE sleh.c + pipa_* weak stubs)")
           PY
 
       - name: Download verified SILICIUM_UEFI.fd and pipa.dtb from private release

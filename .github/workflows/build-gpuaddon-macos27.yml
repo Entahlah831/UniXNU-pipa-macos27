@@ -6,11 +6,11 @@ on:
       runner:
         description: "GitHub macOS runner label (Intel pool avoids ARM64 queue congestion)"
         required: false
-        default: "macos-15-intel"
+        default: "macos-26-intel"
         type: choice
         options:
-          - macos-15-intel
           - macos-26-intel
+          - macos-15-intel
           - macos-15
           - macos-26
           - macos-latest
@@ -55,14 +55,49 @@ jobs:
         with:
           path: pipa
 
-      - name: Install build dependencies (meson, ninja, cmake, bison, flex, glslang, llvm, rust 1.98.0)
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Select Xcode and install build dependencies (meson, ninja, cmake, bison, flex, glslang, shaderc, llvm, rust 1.98.0)
         run: |
           set -euo pipefail
-          brew install meson ninja cmake pkg-config bison flex glslang shaderc llvm python@3.13
-          LLVM_BIN="$(brew --prefix llvm)/bin"
-          BISON_BIN="$(brew --prefix bison)/bin"
-          echo "$LLVM_BIN" >> "$GITHUB_PATH"
-          echo "$BISON_BIN" >> "$GITHUB_PATH"
+          if [ -d "/Applications/Xcode_26.6.app/Contents/Developer" ]; then
+            DEV_DIR="/Applications/Xcode_26.6.app/Contents/Developer"
+          else
+            CAND="$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [ -z "$CAND" ] || [ ! -d "$CAND/Contents/Developer" ]; then
+              echo "::error::No Xcode installation found under /Applications"
+              exit 1
+            fi
+            DEV_DIR="$CAND/Contents/Developer"
+          fi
+          echo "DEVELOPER_DIR=$DEV_DIR" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$DEV_DIR"
+
+          if [ "$(uname -m)" = "x86_64" ]; then
+            echo "Installing prebuilt gpuaddon tools (osx-64) from conda-forge via micromamba..."
+            curl -fsSL "https://micro.mamba.pm/api/micromamba/osx-64/latest" \
+              | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+            "$RUNNER_TEMP/bin/micromamba" create -y -p "$RUNNER_TEMP/gpuaddon-tools" \
+              -c conda-forge --override-channels \
+              "llvm-tools=22" "clang=22" "lld=22" "cmake" "pkg-config" "bison" "flex" "glslang" "shaderc"
+            LLVM_BIN="$RUNNER_TEMP/gpuaddon-tools/bin"
+            BISON_BIN="$RUNNER_TEMP/gpuaddon-tools/bin"
+            python3 -m pip install --upgrade meson ninja
+            echo "$LLVM_BIN" >> "$GITHUB_PATH"
+            echo "${pythonLocation}/bin" >> "$GITHUB_PATH"
+            export PATH="${pythonLocation}/bin:$LLVM_BIN:$PATH"
+          else
+            brew install meson ninja cmake pkg-config bison flex glslang shaderc llvm
+            LLVM_BIN="$(brew --prefix llvm)/bin"
+            BISON_BIN="$(brew --prefix bison)/bin"
+            echo "$LLVM_BIN" >> "$GITHUB_PATH"
+            echo "$BISON_BIN" >> "$GITHUB_PATH"
+            export PATH="$LLVM_BIN:$BISON_BIN:$PATH"
+          fi
+
           if ! command -v rustup >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.98.0
           fi
@@ -70,9 +105,20 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           rustup toolchain install 1.98.0 --profile minimal --component rust-src
           rustup override set 1.98.0 || true
+
+          sw_vers
+          uname -m
+          xcodebuild -version
+          which python3
+          python3 --version
           "$LLVM_BIN/llvm-as" --version | head -n 1
+          "$LLVM_BIN/llvm-objcopy" --version | head -n 1
           glslangValidator --version | head -n 1
           "$BISON_BIN/bison" --version | head -n 1
+          meson --version
+          ninja --version
+          cmake --version | head -n 1
+          rustc --version
 
       - name: Clone upstream UniXNU and required submodules
         run: |
