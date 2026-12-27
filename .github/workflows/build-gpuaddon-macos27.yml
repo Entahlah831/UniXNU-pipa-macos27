@@ -4,11 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "GitHub macOS ARM64 runner label"
+        description: "GitHub macOS runner label (Intel pool avoids ARM64 queue congestion)"
         required: false
-        default: "macos-15"
+        default: "macos-15-intel"
         type: choice
         options:
+          - macos-15-intel
+          - macos-26-intel
           - macos-15
           - macos-26
           - macos-latest
@@ -57,8 +59,10 @@ jobs:
         run: |
           set -euo pipefail
           brew install meson ninja cmake pkg-config bison flex glslang shaderc llvm python@3.13
-          echo "/opt/homebrew/opt/llvm/bin" >> "$GITHUB_PATH"
-          echo "/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
+          LLVM_BIN="$(brew --prefix llvm)/bin"
+          BISON_BIN="$(brew --prefix bison)/bin"
+          echo "$LLVM_BIN" >> "$GITHUB_PATH"
+          echo "$BISON_BIN" >> "$GITHUB_PATH"
           if ! command -v rustup >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.98.0
           fi
@@ -66,9 +70,9 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           rustup toolchain install 1.98.0 --profile minimal --component rust-src
           rustup override set 1.98.0 || true
-          /opt/homebrew/opt/llvm/bin/llvm-as --version | head -n 1
+          "$LLVM_BIN/llvm-as" --version | head -n 1
           glslangValidator --version | head -n 1
-          /opt/homebrew/opt/bison/bin/bison --version | head -n 1
+          "$BISON_BIN/bison" --version | head -n 1
 
       - name: Clone upstream UniXNU and required submodules
         run: |

@@ -4,11 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "GitHub macOS ARM64 runner label (macos-15 avoids macos-26 queue limits)"
+        description: "GitHub macOS runner label (Intel pool avoids ARM64 queue congestion)"
         required: false
-        default: "macos-15"
+        default: "macos-26-intel"
         type: choice
         options:
+          - macos-26-intel
+          - macos-15-intel
           - macos-15
           - macos-26
           - macos-latest
@@ -182,6 +184,7 @@ jobs:
           export DEVELOPER_DIR="$DEV_DIR"
 
           brew install llvm lld mtools dtc
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
           if ! command -v unifdef >/dev/null 2>&1; then
             brew install unifdef
             echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
