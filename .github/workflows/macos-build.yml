@@ -236,6 +236,7 @@ jobs:
           git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/UniXNU/UniXNU.git unixnu-deps/UniXNU
           git clone --depth 1 https://github.com/UniXNU/Ath12kWifi.git unixnu-deps/Ath12kWifi
           git clone --depth 1 https://github.com/xVanTuring/uefi-pipa.git unixnu-deps/uefi-pipa
+          git clone --depth 1 --branch IONetworkingFamily-188 https://github.com/apple-oss-distributions/IONetworkingFamily.git unixnu-deps/IONetworkingFamily-188
 
           # Allow Xcode 16 (macos-15) Clang to accept newer Xcode 26 warning flags under -Werror.
           python3 - <<'PY'
@@ -287,6 +288,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           UNIXNU_ATH12K_DIR: ${{ github.workspace }}/unixnu-deps/Ath12kWifi
+          PIPA_IONETWORKING_FAMILY: ${{ github.workspace }}/unixnu-deps/IONetworkingFamily-188
         run: |
           set -euo pipefail
           UNIXNU_DIR="$PWD/unixnu-deps/UniXNU"
@@ -360,6 +362,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           UNIXNU_ATH12K_DIR: ${{ github.workspace }}/unixnu-deps/Ath12kWifi
+          PIPA_IONETWORKING_FAMILY: ${{ github.workspace }}/unixnu-deps/IONetworkingFamily-188
         run: |
           set -euo pipefail
           UNIXNU_DIR="$PWD/unixnu-deps/UniXNU"
