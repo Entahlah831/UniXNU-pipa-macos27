@@ -183,8 +183,22 @@ jobs:
           echo "DEVELOPER_DIR=$DEV_DIR" >> "$GITHUB_ENV"
           export DEVELOPER_DIR="$DEV_DIR"
 
-          brew install llvm lld mtools dtc
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          if [ "$(uname -m)" = "x86_64" ]; then
+            LLVM_DIR="$RUNNER_TEMP/llvm-prebuilt"
+            mkdir -p "$LLVM_DIR"
+            echo "Installing official prebuilt LLVM 19.1.7 (macOS-X64) into $LLVM_DIR..."
+            curl -fsSL "https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-macOS-X64.tar.xz" \
+              | tar -xJ -C "$LLVM_DIR" --strip-components=1
+            LLVM_BIN="$LLVM_DIR/bin"
+            echo "$LLVM_BIN" >> "$GITHUB_PATH"
+            echo "UNIXNU_LLVM_BIN=$LLVM_BIN" >> "$GITHUB_ENV"
+            export PATH="$LLVM_BIN:$PATH"
+            brew install mtools dtc
+          else
+            brew install llvm lld mtools dtc
+            LLVM_BIN="$(brew --prefix llvm)/bin"
+            echo "$LLVM_BIN" >> "$GITHUB_PATH"
+          fi
           if ! command -v unifdef >/dev/null 2>&1; then
             brew install unifdef
             echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
@@ -198,7 +212,8 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           xcrun --sdk macosx --show-sdk-version || true
-          "$(brew --prefix llvm)/bin/clang" --version | head -n 1
+          "$LLVM_BIN/clang" --version | head -n 1
+          "$LLVM_BIN/llvm-objcopy" --version | head -n 1
           python3 --version
           df -h "$GITHUB_WORKSPACE"
 
