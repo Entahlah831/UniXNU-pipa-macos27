@@ -272,12 +272,12 @@ jobs:
           ref_text = ref_text.replace(sleh_old, sleh_new, 1)
 
           stub_old = "cs_native4k_[a-z0-9_]+"
-          stub_new = "cs_native4k_[a-z0-9_]+|pipa_[a-z0-9_]+"
+          stub_new = "cs_native4k_[a-z0-9_]+|pipa_[a-z0-9_]+|arm64_platform_[a-z0-9_]+"
           assert stub_old in ref_text, "Failed to locate stub_names regex in build-fileset-release-reference.py"
           ref_text = ref_text.replace(stub_old, stub_new, 1)
 
           ref_path.write_text(ref_text, encoding="utf-8")
-          print("Patched build-fileset-release-reference.py (RELEASE sleh.c + pipa_* weak stubs)")
+          print("Patched build-fileset-release-reference.py (RELEASE sleh.c + pipa_*/arm64_platform_* weak stubs)")
           PY
 
       - name: Download verified SILICIUM_UEFI.fd and pipa.dtb from private release
