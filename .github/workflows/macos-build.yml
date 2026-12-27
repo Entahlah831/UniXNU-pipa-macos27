@@ -207,6 +207,20 @@ jobs:
           git clone --depth 1 https://github.com/UniXNU/Ath12kWifi.git unixnu-deps/Ath12kWifi
           git clone --depth 1 https://github.com/xVanTuring/uefi-pipa.git unixnu-deps/uefi-pipa
 
+          # Allow Xcode 16 (macos-15) Clang to accept newer Xcode 26 warning flags under -Werror.
+          python3 - <<'PY'
+          import pathlib
+          needle = "'-Wno-unnecessary-virtual-specifier'"
+          repl = "'-Wno-unknown-warning-option', '-Wno-unnecessary-virtual-specifier'"
+          patched = []
+          for p in sorted(pathlib.Path("unixnu-deps/UniXNU/scripts").glob("*.py")):
+              text = p.read_text(encoding="utf-8")
+              if needle in text and "-Wno-unknown-warning-option" not in text:
+                  p.write_text(text.replace(needle, repl), encoding="utf-8")
+                  patched.append(str(p))
+          print("Patched warning flags in:", patched or "(none)")
+          PY
+
       - name: Download verified SILICIUM_UEFI.fd and pipa.dtb from private release
         id: uefi_assets
         env:

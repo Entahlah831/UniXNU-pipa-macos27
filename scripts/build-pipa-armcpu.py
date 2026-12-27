@@ -123,7 +123,7 @@ while index < len(arguments):
 command.extend([
     '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
     '-Wno-c99-designator', '-Wno-reorder-init-list', '-Wno-deprecated-enum-enum-conversion',
-    '-Wno-unnecessary-virtual-specifier',
+    '-Wno-unknown-warning-option', '-Wno-unnecessary-virtual-specifier',
     '-I', str(src_orig.parent),
     '-I', str(ROOT / '.cache/xnu-work/osfmk'),
 ])
