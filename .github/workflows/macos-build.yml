@@ -278,6 +278,29 @@ jobs:
 
           ref_path.write_text(ref_text, encoding="utf-8")
           print("Patched build-fileset-release-reference.py (RELEASE sleh.c + pipa_*/arm64_platform_* weak stubs)")
+
+          kc_path = pathlib.Path("unixnu-deps/UniXNU/kits/XnuPrelink/kc_image.py")
+          kc_text = kc_path.read_text(encoding="utf-8")
+          kc_old = (
+              "        _, starts_offset, _, _, imports, _, _ = struct.unpack_from('<7I', self.data, dataoff)\n"
+              "        if imports:\n"
+              "            raise ValueError('Chained fixup imports are not supported')"
+          )
+          kc_new = (
+              "        _, starts_offset, imports_offset, symbols_offset, imports, imports_format, _ = struct.unpack_from('<7I', self.data, dataoff)\n"
+              "        if imports:\n"
+              "            names = []\n"
+              "            if imports_format == 1:\n"
+              "                for i in range(min(imports, 40)):\n"
+              "                    ent, = struct.unpack_from('<I', self.data, dataoff + imports_offset + 4 * i)\n"
+              "                    s_off = dataoff + symbols_offset + ((ent >> 9) & 0x7fffff)\n"
+              "                    end = self.data.index(b'\\0', s_off)\n"
+              "                    names.append(self.data[s_off:end].decode('utf-8', 'replace'))\n"
+              "            raise ValueError(f'Chained fixup imports are not supported (count={imports}, fmt={imports_format}, names={names})')"
+          )
+          assert kc_old in kc_text, "Failed to locate chained fixup imports check in kc_image.py"
+          kc_path.write_text(kc_text.replace(kc_old, kc_new, 1), encoding="utf-8")
+          print("Patched kc_image.py (diagnostic chained-import symbol names)")
           PY
 
       - name: Download verified SILICIUM_UEFI.fd and pipa.dtb from private release
