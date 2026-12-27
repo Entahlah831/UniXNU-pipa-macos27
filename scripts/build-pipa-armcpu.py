@@ -90,11 +90,16 @@ if 'volatile uint32_t armcpu_spi_ipi_base = 0;' not in text:
             '  for (unsigned id = 32; id < interrupts && id < 1020; id += 32) {',
         ),
         (
-            '    } else if (gSpiIpi && (id & 0xffffff) >= kIpiSpiBase && (id & 0xffffff) < kIpiSpiBase + ARMCPU_SMP_SLOTS) {',
-            '    } else if (gSpiIpi && armcpu_spi_ipi_base != 0 && (id & 0xffffff) >= armcpu_spi_ipi_base && (id & 0xffffff) < armcpu_spi_ipi_base + ARMCPU_SMP_SLOTS) {',
+            '    } else if (gSpiIpi && intid >= kIpiSpiBase && intid < kIpiSpiBase + ARMCPU_SMP_SLOTS) {',
+            '    } else if (gSpiIpi && armcpu_spi_ipi_base != 0 && intid >= armcpu_spi_ipi_base && intid < armcpu_spi_ipi_base + ARMCPU_SMP_SLOTS) {',
         ),
     ]
     for old, new in replacements:
+        if old not in text and 'intid' in old:
+            old_legacy = old.replace('intid', '(id & 0xffffff)')
+            new_legacy = new.replace('intid', '(id & 0xffffff)')
+            if old_legacy in text:
+                old, new = old_legacy, new_legacy
         if old not in text:
             sys.exit(f'build-pipa-armcpu: expected pattern not found in ArmCpu.cpp:\n{old}')
         text = text.replace(old, new, 1)
