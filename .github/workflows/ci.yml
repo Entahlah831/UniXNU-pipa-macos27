@@ -59,9 +59,13 @@ jobs:
               continue
             fi
             echo "=== C11 test: $src ==="
+            extra=""
+            if [ "$base" = "PipaIoSurfaceTableTests" ]; then
+              extra="package/PipaIoSurfaceTable.c"
+            fi
             gcc -std=c11 -O2 -Wall -Wextra -Werror \
               -Ipackage -Idrivers/PipaAth11kWifi/include \
-              "$src" -o "/tmp/pipa-c11-tests/$base"
+              $extra "$src" -o "/tmp/pipa-c11-tests/$base"
             "/tmp/pipa-c11-tests/$base"
             count=$((count + 1))
           done
