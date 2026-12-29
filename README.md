@@ -1,5 +1,7 @@
 # UniXNU-pipa-macos27
 
+> **Current Fork Progress (2026-12-30 — Paused/Archived):** See [docs/PROGRESS.md](docs/PROGRESS.md) for the full real-hardware `fastboot boot` bring-up report on Xiaomi Pad 6 (`pipa`, 8 GB, Tianma `0x36`), including the `DarwinBoot` `com.apple.kernel` `cpusubtype` fix, verified XNU 12377 (`arm64e` + SW-PAC) MMU enable (`XNU:S1` → `XNU:S2` → `PSCI_SYSTEM_RESET`), `PIPALOG` 4 MiB `ramoops` reader findings, and remaining blockers (`vc-text=1`, `RootLayout.h` `"unixnu"` lookup, macOS-only `data.dbr`).
+
 Multi-OS **UniXNU** device repository (Format 2) for the **Xiaomi Pad 6 (`pipa`, Qualcomm SM8250-AC / Snapdragon 870, Adreno 650)** supporting macOS 27.3 and iPadOS 17/26/27.
 
 ## OS Profiles & Boot Status
@@ -119,6 +121,7 @@ python3 scripts/extract-venus-firmware.py --check
 ## Additional Documentation
 
 * [AGENTS.md](AGENTS.md) — Hardware invariants, boot-arg budget (`<= 1000 B`), `boot.img` size limit (`<= 192 MiB`), and build notes
+* [docs/PROGRESS.md](docs/PROGRESS.md) — Fork progress snapshot (2026-12-30), real-hardware XNU 12377 MMU-enable milestone, and remaining blockers
 * [docs/LESSONS-LEARNED.md](docs/LESSONS-LEARNED.md) — Root causes, exact fixes, toolchain gotchas, and open items from macOS 27.3 hardware testing
 * [docs/WIFI_BT_HANDOFF.md](docs/WIFI_BT_HANDOFF.md) — Wi-Fi, Bluetooth, GPU, and Touch bring-up status & diagnostics
 * [docs/NATIVE-METAL-A650-ROADMAP.md](docs/NATIVE-METAL-A650-ROADMAP.md) — Adreno 650 NativeMetal roadmap (`pipa-metal=hakios`), DPU v6.0 spec, and `NativeAdrenoMetal` status
