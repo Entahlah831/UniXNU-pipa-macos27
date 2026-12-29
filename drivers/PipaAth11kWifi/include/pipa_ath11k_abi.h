@@ -99,6 +99,7 @@ struct nw_wifi_events {
     void (*rx_packet)(void *context, size_t length, nw_packet_reader reader);
     void (*link_update)(const struct nw_wifi_status *status);
     void (*rx_packet_ex)(void *context, size_t length, nw_packet_reader reader, uint32_t csum_flags);   /* optional; mirrors UniXNU/Ath12kWifi */
+    void (*scan_cache_updated)(void);   /* optional; mirrors UniXNU/Ath12kWifi */
 };
 
 #define NW_WIFI_SCAN_FREQUENCIES_MAX 32

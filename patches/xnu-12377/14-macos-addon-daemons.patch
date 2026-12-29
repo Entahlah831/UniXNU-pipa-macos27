@@ -3,7 +3,7 @@ macOS: union-mount /private/var/ngpu/daemons over /System/Library/LaunchDaemons 
 On macOS 27.3, native_owner_macos_data_prepare() does not call the iPadOS
 native_gpu_addon_prepare() (from zzy-native-gpu-addon-mount.patch). Instead it calls
 native_owner_macos_gpu_addon() (which only checks /Library/GPUBundles), followed by
-native_owner_macos_addon_sbin() (which binds /private/var/ngpu/lib and sbin), and
+native_owner_macos_addon_sbin() (which binds /private/var/ngpu/lib, sbin, and libexec), and
 native_owner_macos_boot_shims(). As a result, /private/var/ngpu/daemons/com.apple.wifip2pd.plist
 (written by native_gpu_addon_install()) was never mounted over /System/Library/LaunchDaemons.
 
@@ -16,14 +16,15 @@ native_gpu_addon_install() and before launchd starts, and logs:
 
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -9798,7 +9798,11 @@ native_owner_macos_addon_sbin(proc_t p, user_addr_t scratch);
+@@ -9798,7 +9798,12 @@ native_owner_macos_addon_sbin(proc_t p, user_addr_t scratch);
  static void
  native_owner_macos_addon_sbin(proc_t p, user_addr_t scratch)
  {
--	static const char *const binds[][2] = {{"/private/var/ngpu/lib", "/usr/lib"}, {"/private/var/ngpu/sbin", "/usr/sbin"}};
+-	static const char *const binds[][2] = {{"/private/var/ngpu/lib", "/usr/lib"}, {"/private/var/ngpu/sbin", "/usr/sbin"}, {"/private/var/ngpu/libexec", "/usr/libexec"}};
 +	static const char *const binds[][2] = {
 +		{"/private/var/ngpu/lib", "/usr/lib"},
 +		{"/private/var/ngpu/sbin", "/usr/sbin"},
++		{"/private/var/ngpu/libexec", "/usr/libexec"},
 +		{"/private/var/ngpu/daemons", "/System/Library/LaunchDaemons"},
 +	};
  	int status = 0;

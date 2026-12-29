@@ -636,6 +636,7 @@ const nw_wifi_events kWifiEvents = {
     wifiEvRxPacket,
     wifiEvLinkUpdate,
     nullptr,  // rx_packet_ex: optional, no HW-checksum RX hook
+    nullptr,  // scan_cache_updated: optional
 };
 
 int txMbufRead(void *context, size_t offset, void *destination, size_t length) {
